@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/*
+  AURA design tokens
+  Paper   #E6E6E9  shell background
+  Card    #FFFFFF  quiet surfaces
+  Ink     #000000  inverted cards, primary pills, numbers
+  Graphite#1E1E20  live workflow canvas (grain)
+  Mist    #8A8A90  secondary text
+  Ember   #FF8A3D  live activity only (pulses, waiting)
+  Ice     #5CE1F0  completion glow on the canvas only
+*/
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --color-paper: #e6e6e9;
+  --color-card: #ffffff;
+  --color-ink: #000000;
+  --color-graphite: #1e1e20;
+  --color-graphite-2: #2a2a2d;
+  --color-graphite-3: #3a3a3e;
+  --color-mist: #8a8a90;
+  --color-line: #ececef;
+  --color-soft: #f4f4f6;
+  --color-ember: #ff8a3d;
+  --color-ice: #5ce1f0;
+  --color-deny: #e5484d;
+  --color-go: #1f9d55;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: #17171a;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* Soft white sculpted light behind the glass frame (iDraft reference). */
+.backdrop {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(60% 50% at 18% 12%, rgba(255,255,255,.95), transparent 60%),
+    radial-gradient(45% 55% at 88% 20%, rgba(255,255,255,.7), transparent 62%),
+    radial-gradient(70% 45% at 70% 105%, rgba(255,255,255,.85), transparent 60%),
+    linear-gradient(160deg, #dcdce0, #e9e9ec 45%, #d6d6da);
+}
+.backdrop::after {
+  content: ""; position: absolute; width: 1400px; height: 1400px; left: -300px; top: -500px;
+  border-radius: 50%; border: 160px solid rgba(255,255,255,.35); filter: blur(60px);
+}
+
+.frame {
+  background: rgba(255,255,255,.38);
+  border: 1px solid rgba(255,255,255,.85);
+  box-shadow: 0 30px 80px -30px rgba(20,20,30,.28), inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter: blur(24px) saturate(1.1);
+  border-radius: 36px;
+}
+
+.card {
+  background: var(--color-card);
+  border-radius: 24px;
+  box-shadow: 0 1px 0 rgba(0,0,0,.03), 0 12px 32px -18px rgba(20,20,30,.18);
+}
+.card-ink {
+  background: var(--color-ink);
+  color: #fff;
+  border-radius: 24px;
+  box-shadow: 0 20px 40px -20px rgba(0,0,0,.45);
+}
+
+/* Grain for graphite surfaces (dark bento reference). */
+.grain { position: relative; isolation: isolate; }
+.grain::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; opacity: .22; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.canvas {
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255,255,255,.07) 1px, transparent 0) 0 0 / 22px 22px,
+    radial-gradient(90% 70% at 50% 0%, #2a2a2e, #1e1e20 60%, #19191b);
+  border-radius: 28px;
+  color: #fff;
+}
+
+.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: rgba(0,0,0,.12); border-radius: 8px; }
+.scroll-thin::-webkit-scrollbar-track { background: transparent; }
+.scroll-dark::-webkit-scrollbar { width: 8px; }
+.scroll-dark::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px; }
+
+.num { font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+.mono { font-family: var(--font-mono); }
+
+@keyframes ember-ring { 0% { box-shadow: 0 0 0 0 rgba(255,138,61,.55), 0 0 26px rgba(255,138,61,.55); } 100% { box-shadow: 0 0 0 14px rgba(255,138,61,0), 0 0 26px rgba(255,138,61,.55); } }
+.ember-ring { animation: ember-ring 1.5s ease-out infinite; }
+@keyframes breathe { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+.breathe { animation: breathe 1.6s ease-in-out infinite; }
+
+:focus-visible { outline: 2px solid #000; outline-offset: 2px; border-radius: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}

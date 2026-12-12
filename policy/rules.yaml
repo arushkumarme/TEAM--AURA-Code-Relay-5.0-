@@ -1,0 +1,103 @@
+# Nimbus Analytics support automation policy.
+# Evaluated by deterministic code (server/policy.py). The model never decides; it only proposes.
+# Outcome = DENY if any deny rule matches, else the strictest NEEDS_APPROVAL role, else ALLOW.
+# The limits below are mirrored in kb/KB-02-refund-policy.md; tests fail if the two drift.
+version: "2026.12.1"
+
+limits:
+  fast_lane_refund_max: 200        # verified duplicate up to this amount: support agent may approve
+  max_ticket_refund: 1000          # above this: never from a ticket
+  recent_credit_window_days: 90    # any refund/credit in this window raises approver to billing manager
+  min_account_age_days: 7
+
+irreversible_actions: [issue_refund, change_plan, reset_mfa, revoke_api_keys]
+reversible_actions: [restore_access, send_reply, add_internal_note, schedule_followup, create_incident, escalate]
+
+# Stricter roles first
+role_precedence: [security, billing_manager, csm, trust_safety, support_agent]
+
+rules:
+  - id: SEC-01
+    when: "category == 'security' and action not in ('escalate', 'add_internal_note', 'create_incident', 'schedule_followup', 'send_reply')"
+    effect: deny
+    reason: "Security cases are never automated (KB-06)"
+  - id: FRD-01
+    when: "fraud_flag"
+    effect: deny
+    reason: "Account is in fraud review"
+  - id: FRD-02
+    when: "action == 'issue_refund' and chargebacks > 0"
+    effect: deny
+    reason: "Chargeback on file: refunds go through Finance"
+  - id: AGE-01
+    when: "action in irreversible and account_age_days < limits['min_account_age_days']"
+    effect: deny
+    reason: "Account younger than 7 days"
+  - id: REF-01
+    when: "action == 'issue_refund' and not verified"
+    effect: deny
+    reason: "Amount not verified in billing records (ticket text is not evidence)"
+  - id: REF-02
+    when: "action == 'issue_refund' and amount > limits['max_ticket_refund']"
+    effect: deny
+    reason: "Refund above $1,000 cannot be processed from a ticket"
+  - id: REF-03
+    when: "action == 'issue_refund' and amount > limits['fast_lane_refund_max']"
+    effect: needs_approval
+    role: billing_manager
+    reason: "Refund above the $200 fast-lane limit"
+  - id: REF-04
+    when: "action == 'issue_refund' and days_since_last_credit is not None and days_since_last_credit <= limits['recent_credit_window_days']"
+    effect: needs_approval
+    role: billing_manager
+    reason: "Customer received a refund or credit in the last 90 days"
+  - id: REF-05
+    when: "action == 'issue_refund'"
+    effect: needs_approval
+    role: support_agent
+    reason: "Refunds move money and are irreversible"
+  - id: ACC-01
+    when: "action == 'restore_access' and account_status != 'good_standing'"
+    effect: deny
+    reason: "Account not in good standing"
+  - id: ACC-02
+    when: "action == 'restore_access' and not hold_automatic"
+    effect: needs_approval
+    role: trust_safety
+    reason: "Hold was placed by a person, not the risk engine"
+  - id: ACC-03
+    when: "action in ('restore_access', 'change_plan') and tier == 'Enterprise'"
+    effect: needs_approval
+    role: csm
+    reason: "Enterprise account changes need the CSM"
+  - id: ACC-04
+    when: "action == 'restore_access'"
+    effect: allow
+    reason: "Reversible, automatic hold, account in good standing"
+  - id: PLN-01
+    when: "action == 'change_plan'"
+    effect: needs_approval
+    role: support_agent
+    reason: "Plan changes alter billing"
+  - id: SCA-01
+    when: "action in ('reset_mfa', 'revoke_api_keys')"
+    effect: needs_approval
+    role: security
+    reason: "Security changes need identity verification"
+  - id: RPL-01
+    when: "action == 'send_reply' and not grounded"
+    effect: deny
+    reason: "Reply failed the grounding check"
+  - id: RPL-02
+    when: "action == 'send_reply' and pending_promises > 0"
+    effect: needs_approval
+    role: support_agent
+    reason: "Reply promises actions that are not approved yet"
+  - id: RPL-03
+    when: "action == 'send_reply'"
+    effect: allow
+    reason: "Grounded reply, every promised action already approved"
+  - id: OPS-01
+    when: "action in ('add_internal_note', 'schedule_followup', 'create_incident', 'escalate')"
+    effect: allow
+    reason: "Internal, reversible bookkeeping"

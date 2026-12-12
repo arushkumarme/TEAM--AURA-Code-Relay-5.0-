@@ -1,0 +1,19 @@
+.env
+.venv/
+node_modules/
+web/dist/
+server/data/
+.trueforge/
+__pycache__/
+*.pyc
+~$*
+
+# local-only material: organiser brief, third-party UI references, superseded drafts, editor config
+.claude/
+DOCS/ui refrence/
+DOCS/AGENTIC AI & AUTOMATION.pdf
+submission/AgentCard_AURA_old-design.pdf
+submission/agent-card.html
+*.log
+.DS_Store
+Thumbs.db
